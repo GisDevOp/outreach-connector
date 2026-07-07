@@ -34,8 +34,8 @@ Then open [http://localhost:3000](http://localhost:3000).
 See [`.env.example`](.env.example):
 
 ```
-DATABASE_URL=postgresql://...-pooler...?sslmode=require   # Neon pooled (app queries)
-DIRECT_URL=postgresql://...direct...?sslmode=require      # Neon direct (db push)
+DATABASE_URL=postgresql://...-pooler...?sslmode=require        # Neon pooled (app queries)
+POSTGRES_URL_NON_POOLING=postgresql://...direct...?sslmode=require  # Neon direct (db push)
 AUTH_SECRET=your-long-random-secret
 APP_URL=http://localhost:3000
 ```
@@ -101,7 +101,7 @@ Both services offer free tiers with no credit card required.
 1. Sign up at [neon.tech](https://neon.tech) and create a project (e.g. `outreach-connector`).
 2. Copy **two** connection strings from the dashboard:
    - **Pooled** (host contains `-pooler`) → `DATABASE_URL`
-   - **Direct** → `DIRECT_URL`
+   - **Direct** → `POSTGRES_URL_NON_POOLING`
 3. Append `?sslmode=require` if not already present.
 
 ### 2. Push to GitHub
@@ -121,9 +121,16 @@ git push -u origin main
 | Variable | Value |
 |----------|-------|
 | `DATABASE_URL` | Neon pooled connection string |
-| `DIRECT_URL` | Neon direct connection string |
+| `POSTGRES_URL_NON_POOLING` | Neon direct connection string |
 | `AUTH_SECRET` | Random 32+ char string |
 | `APP_URL` | `https://YOUR-PROJECT.vercel.app` |
+
+Or provision Neon from the CLI (after accepting marketplace terms in the browser):
+
+```bash
+vercel integration add neon --plan free_v3 --name outreach-connector-db -e production -e preview
+vercel env pull
+```
 
 3. Deploy. The build runs `prisma db push` (creates tables) then `next build`.
 

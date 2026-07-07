@@ -1,0 +1,102 @@
+// Prisma schema for Outreach Connector
+// PostgreSQL (Neon) for production and recommended local dev.
+// Role/skill/status values are stored as strings (multi-value fields are comma-separated).
+// Allowed values live in lib/constants.js.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String // FACILITATOR | INDIVIDUAL | BAND
+
+  // Facilitator-only
+  facilitatorType String? // INDIVIDUAL | CHURCH | GROUP
+  orgName         String?
+
+  // Individual-only (comma-separated skills: SINGER,INSTRUMENTALIST,SPEAKER,VOLUNTEER)
+  skills String?
+
+  // Band-only
+  bandName    String?
+  memberCount Int?
+  genre       String? // band's musical style/genre
+
+  // Shared profile fields
+  bio     String? // short "about" text
+  phone   String?
+  website String? // website or social link
+
+  // Token for the private iCal/Google Calendar subscription feed
+  calendarToken String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  locations     Location[]
+  programs      Program[]
+  registrations Registration[]
+  bandMembers   BandMember[]
+}
+
+model BandMember {
+  id         String   @id @default(cuid())
+  band       User     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  bandId     String
+  name       String
+  instrument String? // instrument or role in the band
+  createdAt  DateTime @default(now())
+}
+
+model Location {
+  id            String    @id @default(cuid())
+  name          String
+  address       String?
+  city          String?
+  notes         String?
+  facilitator   User      @relation(fields: [facilitatorId], references: [id], onDelete: Cascade)
+  facilitatorId String
+  programs      Program[]
+  createdAt     DateTime  @default(now())
+}
+
+model Program {
+  id            String   @id @default(cuid())
+  title         String
+  description   String?
+  location      Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  locationId    String
+  facilitator   User     @relation(fields: [facilitatorId], references: [id], onDelete: Cascade)
+  facilitatorId String
+  startsAt      DateTime
+  endsAt        DateTime
+  capacity      Int      @default(0) // 0 = unlimited
+  neededRoles   String? // comma-separated: SINGER,INSTRUMENTALIST,SPEAKER,VOLUNTEER,BAND
+  createdAt     DateTime @default(now())
+
+  registrations Registration[]
+}
+
+model Registration {
+  id        String   @id @default(cuid())
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  programId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  role      String // role the participant is filling for this program
+  status    String   @default("PENDING") // PENDING | CONFIRMED | DECLINED
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@unique([programId, userId])
+}
